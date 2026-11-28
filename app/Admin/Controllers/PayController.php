@@ -108,17 +108,28 @@ class PayController extends AdminController
         return Form::make(new Pay(), function (Form $form) {
             $form->display('id');
             $form->text('pay_name')->required();
+            // 易支付的 merchant_id 是 PID、merchant_key 是网关地址，都不是
+            // 需要隐藏的密钥；显示出来方便运营者核对/迁移。merchant_pem
+            // 是签名密钥，继续保持打码。
+            $showYipayValue = function ($data, $value) {
+                $route = '/' . trim((string) ($data['pay_handleroute'] ?? ''), '/');
+
+                return $route === '/pay/yipay'
+                    ? (string) $value
+                    : ($value ? '********' : '');
+            };
+
             $form->text('merchant_id')
                 ->required()
-                ->customFormat(fn ($data, $value) => $value ? '********' : '')
-                ->help('已保存的值会显示为 ********；保持原样表示不修改');
+                ->customFormat($showYipayValue)
+                ->help('易支付：商户 PID。其他渠道已保存值显示为 ********；保持原样表示不修改');
             $form->textarea('merchant_key')
-                ->customFormat(fn ($data, $value) => $value ? '********' : '')
-                ->help('已保存的值会显示为 ********；保持原样表示不修改');
+                ->customFormat($showYipayValue)
+                ->help('易支付：完整网关地址，例如 https://pay.example.com/submit.php。已保存值会显示出来，可直接核对。');
             $form->textarea('merchant_pem')
                 ->required()
                 ->customFormat(fn ($data, $value) => $value ? '********' : '')
-                ->help('已保存的值会显示为 ********；保持原样表示不修改');
+                ->help('易支付：商户密钥（签名 secret）。已保存值显示为 ********；保持原样表示不修改，替换时请清空后输入新值。');
             $form->text('pay_check')->required();
             $form->radio('pay_client')
                 ->options(PayModel::getClientMap())
