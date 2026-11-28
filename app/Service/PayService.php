@@ -34,7 +34,12 @@ class PayService
             ->whereIn('pay_client', [$payClient, Pay::PAY_CLIENT_ALL])
             ->where('is_open', Pay::STATUS_OPEN)
             ->get();
-        return $payGateway->toArray();
+
+        // 已启用但仍是空/出厂样例凭据的渠道不能出现在前台。
+        return $payGateway
+            ->filter(fn (Pay $pay) => $pay->hasUsableCredentials())
+            ->values()
+            ->toArray();
     }
 
     /**
@@ -53,7 +58,8 @@ class PayService
             ->where('pay_check', $check)
             ->where('is_open', Pay::STATUS_OPEN)
             ->first();
-        return $gateway;
+
+        return $gateway && $gateway->hasUsableCredentials() ? $gateway : null;
     }
 
     /**
@@ -72,7 +78,8 @@ class PayService
             ->where('id', $id)
             ->where('is_open', Pay::STATUS_OPEN)
             ->first();
-        return $gateway;
+
+        return $gateway && $gateway->hasUsableCredentials() ? $gateway : null;
     }
 
 }

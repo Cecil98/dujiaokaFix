@@ -121,7 +121,7 @@ class SecurityRegressionSourceTest extends TestCase
 
         $this->assertSourceContains('app/Service/OrderService.php', [
             '$this->validatorSelectedPay((int) $request->input(\'payway\'));',
-            '$pay->isYipayGateway() && !$pay->hasUsableYipayCredentials()',
+            'if (!$pay->hasUsableCredentials()) {',
         ]);
     }
 
@@ -265,7 +265,8 @@ class SecurityRegressionSourceTest extends TestCase
         // PHP 8 and would 500 the buy page of every fresh install.
         $this->assertSourceContains('app/Service/PayService.php', [
             'public function pays(string $payClient = Pay::PAY_CLIENT_PC): array',
-            'return $payGateway->toArray();',
+            '->filter(fn (Pay $pay) => $pay->hasUsableCredentials())',
+            '->toArray();',
         ]);
         $this->assertStringNotContainsString(
             '$payGateway ? $payGateway->toArray() : null',

@@ -106,6 +106,9 @@ class PayController extends BaseController
         ) {
             throw new RuleValidationException(__('dujiaoka.prompt.abnormal_payment_channel'));
         }
+        if (!$this->payGateway->hasUsableCredentials()) {
+            throw new RuleValidationException(__('dujiaoka.prompt.abnormal_payment_channel'));
+        }
         if (empty($this->order->pay_id)) {
             // 兼容历史异常订单；正常订单在创建时已经保存 pay_id。
             $this->order->pay_id = $this->payGateway->id;
@@ -216,6 +219,9 @@ class PayController extends BaseController
             $this->payGateway = $this->payService->detailByCheck($payway);
             if (!$this->payGateway || (int) $this->payGateway->id !== (int) $this->order->pay_id) {
                 throw new RuleValidationException(__('dujiaoka.prompt.pay_gateway_does_not_exist'));
+            }
+            if (!$this->payGateway->hasUsableCredentials()) {
+                throw new RuleValidationException(__('dujiaoka.prompt.abnormal_payment_channel'));
             }
             $bccomp = bccomp($this->order->actual_price, 0.00, 2);
             // 如果订单金额为0 代表无需支付，直接成功

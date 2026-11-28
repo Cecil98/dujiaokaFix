@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class Pay extends BaseModel
 {
@@ -49,10 +50,73 @@ class Pay extends BaseModel
     const YIPAY_HANDLEROUTE = '/pay/yipay';
 
     /**
-     * install.sql 出厂占位字面量；这些值不得被当作真实凭据使用。
+     * 出厂占位凭据。install.sql 里的这些值不是真实密钥。
      */
     const PLACEHOLDER_MERCHANT_ID = '商户号';
     const PLACEHOLDER_MERCHANT_PEM = '密钥';
+
+    /**
+     * 各支付渠道真正需要的凭据字段。
+     *
+     * required: 必须非空且不能是出厂占位值的字段。
+     * urls:     必须是 http(s) 绝对地址的字段。
+     */
+    private const GATEWAY_CREDENTIAL_RULES = [
+        'pay/yipay' => [
+            'required' => ['merchant_id', 'merchant_key', 'merchant_pem'],
+            'urls' => ['merchant_key'],
+        ],
+        'pay/mapay' => [
+            'required' => ['merchant_id', 'merchant_key', 'merchant_pem'],
+            'urls' => ['merchant_key'],
+        ],
+        'pay/vpay' => [
+            'required' => ['merchant_id', 'merchant_pem'],
+            'urls' => ['merchant_pem'],
+        ],
+        'pay/payjs' => [
+            'required' => ['merchant_id', 'merchant_pem'],
+            'urls' => [],
+        ],
+        'pay/paysapi' => [
+            'required' => ['merchant_id', 'merchant_pem'],
+            'urls' => [],
+        ],
+        'pay/epusdt' => [
+            'required' => ['merchant_id', 'merchant_pem'],
+            'urls' => ['merchant_pem'],
+        ],
+        'pay/tokenpay' => [
+            'required' => ['merchant_id', 'merchant_key', 'merchant_pem'],
+            'urls' => ['merchant_pem'],
+        ],
+        'pay/coinbase' => [
+            'required' => ['merchant_key', 'merchant_pem'],
+            'urls' => [],
+        ],
+        'pay/stripe' => [
+            'required' => ['merchant_id', 'merchant_pem'],
+            'urls' => [],
+        ],
+    ];
+
+    /**
+     * 已启用的渠道必须配置可用凭据，禁止把出厂样例值带入生产。
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Pay $pay) {
+            if ((int) $pay->is_open !== self::STATUS_OPEN) {
+                return;
+            }
+
+            if (!$pay->hasUsableCredentials()) {
+                throw ValidationException::withMessages([
+                    'is_open' => __('dujiaoka.prompt.abnormal_payment_channel'),
+                ]);
+            }
+        });
+    }
 
     /**
      * 归一化支付渠道路由（忽略首尾斜杠）。
@@ -86,25 +150,65 @@ class Pay extends BaseModel
      */
     public function hasUsableYipayCredentials(): bool
     {
-        if (!$this->isYipayGateway()) {
+        return $this->isYipayGateway() && $this->hasUsableCredentials();
+    }
+
+    /**
+     * 当前渠道是否配置了可用凭据。
+     *
+     * 任何空字段、出厂占位值或非 http(s) 的网关地址都视为不可用。
+     * 未知的 pay_handleroute 也直接拒绝，避免拼写错误绕过校验。
+     *
+     * @return bool
+     */
+    public function hasUsableCredentials(): bool
+    {
+        $rules = self::GATEWAY_CREDENTIAL_RULES[$this->normalizedHandleroute()] ?? null;
+        if ($rules === null) {
             return false;
         }
 
-        $merchantId = trim((string) $this->merchant_id);
-        if ($merchantId === '' || $merchantId === self::PLACEHOLDER_MERCHANT_ID) {
-            return false;
+        foreach ($rules['required'] as $field) {
+            $value = trim((string) $this->getAttribute($field));
+            if ($value === '' || self::isFactoryPlaceholder($value)) {
+                return false;
+            }
         }
 
-        if (!self::isHttpUrl((string) $this->merchant_key)) {
-            return false;
-        }
-
-        $merchantPem = trim((string) $this->merchant_pem);
-        if ($merchantPem === '' || $merchantPem === self::PLACEHOLDER_MERCHANT_PEM) {
-            return false;
+        foreach ($rules['urls'] as $field) {
+            if (!self::isHttpUrl((string) $this->getAttribute($field))) {
+                return false;
+            }
         }
 
         return true;
+    }
+
+    /**
+     * 是否为 install.sql 中的出厂样例值。
+     *
+     * @param string $value
+     * @return bool
+     */
+    private static function isFactoryPlaceholder(string $value): bool
+    {
+        return in_array(trim($value), [
+            self::PLACEHOLDER_MERCHANT_ID,
+            self::PLACEHOLDER_MERCHANT_PEM,
+            '支付宝公钥',
+            '商户私钥',
+            'V 免签通讯密钥',
+            'V 免签地址 例如 https://vpay.qq.com/    结尾必须有/',
+            'API密钥',
+            '共享密钥',
+            '你的API密钥',
+            'api请求地址',
+            'https://token-pay.xxx.com',
+            'pk开头的可发布密钥',
+            'sk开头的密钥',
+            '不填即可',
+            '费率',
+        ], true);
     }
 
     /**

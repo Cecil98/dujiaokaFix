@@ -128,6 +128,60 @@ class PayCredentialsTest extends TestCase
         }
     }
 
+    public function testFactoryPlaceholdersAreRejectedForEveryGateway(): void
+    {
+        $rows = [
+            'pay/yipay' => ['商户号', '', '密钥'],
+            'pay/mapay' => ['商户号', '', '密钥'],
+            'pay/payjs' => ['商户号', '', '密钥'],
+            'pay/paysapi' => ['商户号', '', '密钥'],
+            'pay/vpay' => ['V 免签通讯密钥', null, 'V 免签地址 例如 https://vpay.qq.com/    结尾必须有/'],
+            'pay/epusdt' => ['API密钥', '不填即可', 'api请求地址'],
+            'pay/tokenpay' => ['TRX', '你的API密钥', 'https://token-pay.xxx.com'],
+            'pay/coinbase' => ['费率', 'API密钥', '共享密钥'],
+            'pay/stripe' => ['pk开头的可发布密钥', null, 'sk开头的密钥'],
+        ];
+
+        foreach ($rows as $route => [$merchantId, $merchantKey, $merchantPem]) {
+            $pay = $this->rawPay([
+                'merchant_id' => $merchantId,
+                'merchant_key' => $merchantKey,
+                'merchant_pem' => $merchantPem,
+                'pay_handleroute' => $route,
+                'is_open' => 1,
+            ]);
+
+            $this->assertFalse($pay->hasUsableCredentials(), $route . ' accepted factory placeholders');
+        }
+    }
+
+    public function testConfiguredCredentialsAreUsableForEveryGateway(): void
+    {
+        $rows = [
+            'pay/yipay' => ['1001', 'https://pay.example.com/submit.php', 'signing-key'],
+            'pay/mapay' => ['1001', 'https://mapay.example.com/', 'signing-key'],
+            'pay/payjs' => ['1001', null, 'signing-key'],
+            'pay/paysapi' => ['1001', null, 'token'],
+            'pay/vpay' => ['vpay-secret', null, 'https://vpay.example.com/'],
+            'pay/epusdt' => ['api-key', '不填即可', 'https://epusdt.example.com/'],
+            'pay/tokenpay' => ['TRX', 'api-key', 'https://tokenpay.example.com'],
+            'pay/coinbase' => ['0', 'api-key', 'shared-secret'],
+            'pay/stripe' => ['pk_test_example', null, 'sk_test_example'],
+        ];
+
+        foreach ($rows as $route => [$merchantId, $merchantKey, $merchantPem]) {
+            $pay = $this->rawPay([
+                'merchant_id' => $merchantId,
+                'merchant_key' => $merchantKey,
+                'merchant_pem' => $merchantPem,
+                'pay_handleroute' => $route,
+                'is_open' => 1,
+            ]);
+
+            $this->assertTrue($pay->hasUsableCredentials(), $route . ' rejected configured credentials');
+        }
+    }
+
     public function testIsHttpUrlHelper(): void
     {
         $this->assertTrue(Pay::isHttpUrl('http://pay.example.com'));

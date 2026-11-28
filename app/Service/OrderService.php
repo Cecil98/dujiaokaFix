@@ -113,7 +113,7 @@ class OrderService
         if (!$pay) {
             throw new RuleValidationException(__('dujiaoka.prompt.please_select_mode_of_payment'));
         }
-        if ($pay->isYipayGateway() && !$pay->hasUsableYipayCredentials()) {
+        if (!$pay->hasUsableCredentials()) {
             throw new RuleValidationException(__('dujiaoka.prompt.abnormal_payment_channel'));
         }
     }
