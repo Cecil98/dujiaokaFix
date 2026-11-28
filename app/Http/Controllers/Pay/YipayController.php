@@ -12,7 +12,7 @@ class YipayController extends PayController
     {
         try {
             // 加载网关
-            $this->loadGateWay($orderSN, $payway);
+            $this->loadGateWay($orderSN, $payway, '/pay/yipay');
             // 拒绝未配置或仍使用出厂占位符密钥的渠道（PQ-01）
             if (!$this->payGateway->hasUsableYipayCredentials()) {
                 throw new RuleValidationException(__('dujiaoka.prompt.abnormal_payment_channel'));
@@ -81,10 +81,13 @@ class YipayController extends PayController
         if (!$payGateway->hasUsableYipayCredentials()) {
             return 'fail';
         }
-        if (
-            (isset($data['trade_status']) && !in_array($data['trade_status'], ['TRADE_SUCCESS', 'TRADE_FINISHED'], true)) ||
-            (isset($data['status']) && !in_array((string) $data['status'], ['1', 'success'], true))
-        ) {
+        // 回调必须明确携带成功状态；不能因为缺省 trade_status 就跳过校验。
+        // 兼容常见易支付实现的 trade_status 与 status 两种字段。
+        $tradeStatus = $data['trade_status'] ?? null;
+        if ($tradeStatus === null || $tradeStatus === '') {
+            $tradeStatus = $data['status'] ?? null;
+        }
+        if (!is_scalar($tradeStatus) || !in_array((string) $tradeStatus, ['TRADE_SUCCESS', 'TRADE_FINISHED', '1', 'success'], true)) {
             return 'fail';
         }
         ksort($data); //重新排序$data数组

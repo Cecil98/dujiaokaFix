@@ -12,7 +12,7 @@ class CoinbaseController extends PayController
     {
         try {
             // 加载网关
-            $this->loadGateWay($orderSN, $payway);
+            $this->loadGateWay($orderSN, $payway, '/pay/coinbase');
             //构造要请求的参数数组，无需改动
             switch ($payway) {
                 case 'coinbase':

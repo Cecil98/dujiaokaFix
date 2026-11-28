@@ -20,7 +20,7 @@ class VpayController extends PayController
     {
         try {
             // 加载网关
-            $this->loadGateWay($orderSN, $payway);
+            $this->loadGateWay($orderSN, $payway, '/pay/vpay');
 
             //构造要请求的参数数组，无需改动
             $parameter = array(
@@ -41,6 +41,9 @@ class VpayController extends PayController
                     break;
             }
             $parameter['sign'] = md5($parameter['payId'] . $parameter['param'] . $parameter['type'] . $parameter['price'] . $this->payGateway->merchant_id);
+            if (!\App\Models\Pay::isHttpUrl((string) $this->payGateway->merchant_pem)) {
+                throw new RuleValidationException(__('dujiaoka.prompt.abnormal_payment_channel'));
+            }
             $payurl = $this->payGateway->merchant_pem . 'createOrder?' . http_build_query($parameter); //支付页面
             return redirect()->away($payurl);
         } catch (RuleValidationException $exception) {

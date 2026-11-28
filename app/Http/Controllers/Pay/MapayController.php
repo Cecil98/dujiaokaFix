@@ -13,7 +13,7 @@ class MapayController extends PayController
     {
         try {
             // 加载网关
-            $this->loadGateWay($orderSN, $payway);
+            $this->loadGateWay($orderSN, $payway, '/pay/mapay');
             //构造要请求的参数数组，无需改动
             $parameter = array(
                 "id" => (int)$this->payGateway->merchant_id,//平台ID号

@@ -14,7 +14,7 @@ class PayjsController extends PayController
     {
         try {
             // 加载网关
-            $this->loadGateWay($orderSN, $payway);
+            $this->loadGateWay($orderSN, $payway, '/pay/payjs');
             // 构造订单基础信息
             $data = [
                 'body' => $this->order->order_sn,                                // 订单标题

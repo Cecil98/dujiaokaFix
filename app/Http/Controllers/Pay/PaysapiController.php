@@ -15,7 +15,7 @@ class PaysapiController extends PayController
     {
         try {
             // 加载网关
-            $this->loadGateWay($orderSN, $payway);
+            $this->loadGateWay($orderSN, $payway, '/pay/paysapi');
             //从网页传入price:支付价格， istype:支付渠道：1-支付宝；2-微信支付
             $price = (float)$this->order->actual_price;
             $orderuid = $this->order->email;       //此处传入您网站用户的用户名，方便在paysapi后台查看是谁付的款，强烈建议加上。可忽略。

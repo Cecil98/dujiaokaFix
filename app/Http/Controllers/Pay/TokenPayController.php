@@ -22,7 +22,7 @@ class TokenPayController extends PayController
     {
         try {
             // 加载网关
-            $this->loadGateWay($orderSN, $payway);
+            $this->loadGateWay($orderSN, $payway, '/pay/tokenpay');
             //构造要请求的参数数组，无需改动
             $parameter = [
                 "ActualAmount" => (float)$this->order->actual_price,//原价

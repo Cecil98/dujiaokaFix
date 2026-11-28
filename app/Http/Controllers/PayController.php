@@ -81,13 +81,14 @@ class PayController extends BaseController
      *
      * @param string $orderSN 订单号
      * @param string $payCheck 支付标识
+     * @param string $expectedRoute 当前控制器对应的支付路由（例如 /pay/vpay）
      * @throws RuleValidationException
      *
      * @author    assimon<ashang@utf8.hk>
      * @copyright assimon<ashang@utf8.hk>
      * @link      http://utf8.hk/
      */
-    public function loadGateWay(string $orderSN, string $payCheck)
+    public function loadGateWay(string $orderSN, string $payCheck, string $expectedRoute)
     {
         $this->checkOrder($orderSN);
         // 支付配置
@@ -97,6 +98,13 @@ class PayController extends BaseController
         }
         if (!empty($this->order->pay_id) && (int) $this->order->pay_id !== (int) $this->payGateway->id) {
             throw new RuleValidationException(__('dujiaoka.prompt.pay_gateway_does_not_exist'));
+        }
+        // 防止跨渠道加载配置：例如 /pay/vpay 不能加载 /pay/yipay 的
+        // merchant_pem。每个发起支付入口必须声明自己的 pay_handleroute。
+        if (
+            !$this->isExpectedGatewayRoute((string) $this->payGateway->pay_handleroute, $expectedRoute)
+        ) {
+            throw new RuleValidationException(__('dujiaoka.prompt.abnormal_payment_channel'));
         }
         if (empty($this->order->pay_id)) {
             // 兼容历史异常订单；正常订单在创建时已经保存 pay_id。
