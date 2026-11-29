@@ -20,9 +20,6 @@ Route::group(['prefix' => 'pay', 'namespace' => 'Pay', 'middleware' => ['dujiaok
     Route::get('paysapi/{payway}/{orderSN}', 'PaysapiController@gateway');
     Route::post('paysapi/notify_url', 'PaysapiController@notifyUrl');
     Route::get('paysapi/return_url', 'PaysapiController@returnUrl')->name('paysapi-return');
-    // payjs
-    Route::get('payjs/{payway}/{orderSN}', 'PayjsController@gateway');
-    Route::post('payjs/notify_url', 'PayjsController@notifyUrl');
     // 易支付
     Route::get('yipay/{payway}/{orderSN}', 'YipayController@gateway');
     Route::get('yipay/notify_url', 'YipayController@notifyUrl')->middleware('throttle:120,1');

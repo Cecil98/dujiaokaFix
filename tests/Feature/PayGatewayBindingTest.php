@@ -20,9 +20,9 @@ class PayGatewayBindingTest extends TestCase
             }
         };
 
-        $response = $controller->redirectGatewayLegacy('/pay/evil', 'payjswescan', 'ORDER1234567890');
+        $response = $controller->redirectGatewayLegacy('/pay/evil', 'alipay', 'ORDER1234567890');
 
-        $this->assertSame(['payjswescan', 'ORDER1234567890'], $controller->calledWith);
+        $this->assertSame(['alipay', 'ORDER1234567890'], $controller->calledWith);
         $this->assertSame('ok', $response->getContent());
     }
 }

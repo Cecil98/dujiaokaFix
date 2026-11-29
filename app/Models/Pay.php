@@ -74,10 +74,6 @@ class Pay extends BaseModel
             'required' => ['merchant_id', 'merchant_pem'],
             'urls' => ['merchant_pem'],
         ],
-        'pay/payjs' => [
-            'required' => ['merchant_id', 'merchant_pem'],
-            'urls' => [],
-        ],
         'pay/paysapi' => [
             'required' => ['merchant_id', 'merchant_pem'],
             'urls' => [],
