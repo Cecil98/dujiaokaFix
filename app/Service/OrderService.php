@@ -58,6 +58,13 @@ class OrderService
      */
     public function validatorCreateOrder(Request $request): void
     {
+        // 图形验证码开启时，字段必须是 required。普通自定义 Rule 对缺失
+        // 字段会被 Laravel 跳过，不能只在 Rule 内部判断配置。
+        $imgVerifyRules = [new VerifyImg()];
+        if (dujiaoka_config_get('is_open_img_code') == BaseModel::STATUS_OPEN) {
+            $imgVerifyRules = ['required', new VerifyImg()];
+        }
+
         $validator = Validator::make($request->all(), [
             'gid' => ['required', 'integer'],
             'email' => ['required', 'email'],
@@ -65,7 +72,7 @@ class OrderService
             'payway' => ['required', 'integer'],
             'search_pwd' => [new SearchPwd()],
             'by_amount' => ['required', 'integer', 'min:1'],
-            'img_verify_code' => [new VerifyImg()],
+            'img_verify_code' => $imgVerifyRules,
         ], [
             'by_amount.required' =>  __('dujiaoka.prompt.buy_amount_format_error'),
             'by_amount.integer' =>  __('dujiaoka.prompt.buy_amount_format_error'),

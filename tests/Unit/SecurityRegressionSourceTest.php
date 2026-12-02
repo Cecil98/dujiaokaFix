@@ -125,6 +125,15 @@ class SecurityRegressionSourceTest extends TestCase
         ]);
     }
 
+    public function testImageCaptchaIsRequiredWhenEnabled(): void
+    {
+        $this->assertSourceContains('app/Service/OrderService.php', [
+            "if (dujiaoka_config_get('is_open_img_code') == BaseModel::STATUS_OPEN) {",
+            "\$imgVerifyRules = ['required', new VerifyImg()];",
+            "'img_verify_code' => \$imgVerifyRules,",
+        ]);
+    }
+
     public function testFactoryDataDoesNotAutoEnableYipay(): void
     {
         $install = $this->activeSql($this->source('database/sql/install.sql'));
